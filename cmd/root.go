@@ -11,7 +11,7 @@ import (
 	"github.com/andreimladin/dongle/internal/builtins"
 	"github.com/andreimladin/dongle/internal/dispatch"
 	"github.com/andreimladin/dongle/internal/index"
-	"github.com/andreimladin/dongle/internal/telemetry"
+	"github.com/andreimladin/dongle/internal/state"
 	"github.com/andreimladin/dongle/internal/ui"
 )
 
@@ -29,8 +29,8 @@ var (
 	indexFeed    = ""             // injected at build; env DONGLE_INDEX_FEED overrides
 	indexPackage = "dongle-index" // injected at build; env DONGLE_INDEX_PACKAGE overrides
 
-	telemetryHost   = "" // injected at build; empty disables telemetry
-	telemetrySiteId = "" // injected at build; empty disables telemetry
+	telemetryHost   = "" // injected at build; recorded into state.json at initialization; empty disables telemetry
+	telemetrySiteId = "" // injected at build; recorded into state.json at initialization; empty disables telemetry
 )
 
 // protocol is the host<->plugin contract version. It is not a build
@@ -177,15 +177,15 @@ func Execute() int {
 	// Wire the build-time-injected index feed identity (above) into
 	// internal/index before any refresh/plugin command runs.
 	index.SetDefaults(indexOrg, indexProject, indexFeed, indexPackage)
-	// Likewise the build-time-injected telemetry settings into
-	// internal/telemetry.
-	telemetry.SetDefaults(telemetryHost, telemetrySiteId)
 
 	// First run downloads the plugin index and installs its default
 	// plugins before any command runs — whatever the command, --help
 	// included. Nothing is embedded in the binary, so this needs the feed;
 	// on failure nothing is changed and the next run retries.
-	if code := builtins.Initialize(hostVersion, protocol); code != 0 {
+	// It also records the build-time-injected telemetry settings into
+	// state.json, where internal/telemetry reads them from.
+	tel := state.Telemetry{Host: telemetryHost, SiteID: telemetrySiteId}
+	if code := builtins.Initialize(hostVersion, protocol, tel); code != 0 {
 		return code
 	}
 
