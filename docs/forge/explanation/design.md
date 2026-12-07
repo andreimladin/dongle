@@ -141,8 +141,7 @@ set):
   index/plugins/*.yaml        # extracted index
   index.version               # its version
   plugins/<name>/<version>/   # installed plugin executables
-  state.json                  # what's installed, active versions, requires;
-                              # telemetry settings recorded at initialization
+  state.json                  # what's installed, active versions, requires
 ```
 
 `dongle remove` deletes a plugin's folder and its `state.json` entry.

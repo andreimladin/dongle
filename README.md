@@ -76,11 +76,10 @@ version, stays a `const`), stamped in at build time via `-ldflags -X`:
   `INDEX_FEED`/`INDEX_PACKAGE` as `eval`-able shell assignments — so the
   script itself hardcodes none of it. Its `--telemetry` flag likewise prints
   `TELEMETRY_HOST`/`TELEMETRY_SITEID`, which the script stamps into
-  `cmd/root.go`'s `telemetryHost`/`telemetrySiteId` vars. Initialization
-  records them once into `state.json` (`telemetry: {host, siteId}`), and
-  `internal/telemetry` reads them from there — the package holds no
-  values of its own. A plain `go build` leaves them empty, so nothing is
-  recorded and telemetry stays disabled. `hostVersion` still comes from outside
+  `cmd/root.go`'s `telemetryHost`/`telemetrySiteId` vars; like the index
+  identity, they're wired into `internal/telemetry` at startup
+  (`telemetry.SetDefaults`). A plain `go build` leaves them empty, i.e.
+  telemetry disabled. `hostVersion` still comes from outside
   the script — the pipeline's `DONGLE_VERSION` — and is **required** in CI
   (detected via `CI`/`TF_BUILD`/`GITHUB_ACTIONS`); locally it falls back to
   `git describe`, then `"dev"`.
@@ -160,11 +159,6 @@ feed:
    `plugins/<name>/<version>/<entrypoint>`, register in `state.json`);
 4. swaps the downloaded index in as the cache and sets a
    `defaultsBootstrapped` flag in `state.json`, so this runs once.
-
-Independently of those steps, initialization also records the telemetry
-settings baked into the binary (if any) into `state.json` the first time it
-finds none there — so installs initialized before telemetry existed pick
-them up too, and a later build never overwrites them.
 
 From then on those plugins behave exactly like ones installed via `dongle
 install`. Progress goes to stderr (a spinner on a terminal, plain lines
@@ -300,10 +294,9 @@ internal/builtins/     the builtin commands, one file each: search.go
                         internal/index/state/ui
 internal/ui/           TTY-aware output: aligned tables, color, status
                         lines, spinner, y/N prompt
-internal/telemetry/    usage telemetry (draft): reads host/siteId from
-                        state.json, where initialization records the
-                        values baked into cmd/root.go from
-                        configs/config.yaml via -ldflags
+internal/telemetry/    usage telemetry (draft): host/siteId baked into
+                        cmd/root.go from configs/config.yaml via -ldflags,
+                        wired in at startup via SetDefaults
 internal/index/        feed-archive catalog: downloads + extracts the
                         versioned dongle-index package, Prepare/Update
                         (ensure cache, 1h TTL, version check, update

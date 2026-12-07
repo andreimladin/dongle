@@ -35,17 +35,6 @@ type State struct {
 	// installed the index's default plugins, so that only ever happens on
 	// first run. It stays unset if that fails, so a later run retries.
 	DefaultsBootstrapped bool `json:"defaultsBootstrapped,omitempty"`
-	// Telemetry holds the telemetry settings, recorded once by
-	// initialization (see internal/builtins.Initialize) from the values
-	// baked into the binary at build time. internal/telemetry reads them
-	// from here. Unset (nil) means telemetry is disabled.
-	Telemetry *Telemetry `json:"telemetry,omitempty"`
-}
-
-// Telemetry is the telemetry configuration recorded in state.json.
-type Telemetry struct {
-	Host   string `json:"host"`
-	SiteID string `json:"siteId"`
 }
 
 func dataDir() string {

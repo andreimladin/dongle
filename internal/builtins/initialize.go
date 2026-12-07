@@ -36,18 +36,13 @@ import (
 //
 // A build with no index feed identity (a plain `go build ./cmd` without
 // DONGLE_INDEX_* set) has nothing to download from, so for it Initialize
-// does no bootstrap.
-//
-// Before that, Initialize records tel (the telemetry settings baked into
-// the binary at build time) into state.json if state has none yet — see
-// recordTelemetry.
-func Initialize(hostVersion, protocol string, tel state.Telemetry) int {
+// is a no-op.
+func Initialize(hostVersion, protocol string) int {
 	st, err := state.Load()
 	if err != nil {
 		ui.Errorf("reading state: %v", err)
 		return 1
 	}
-	recordTelemetry(st, tel)
 	if st.DefaultsBootstrapped || !index.Configured() {
 		return 0
 	}
@@ -124,23 +119,6 @@ func Initialize(hostVersion, protocol string, tel state.Telemetry) int {
 	}
 	ui.Successf("Initialization complete.")
 	return 0
-}
-
-// recordTelemetry stores tel in state.json once: only when state holds no
-// telemetry settings yet and tel is complete (a build without telemetry
-// settings records nothing, leaving telemetry disabled). It is independent
-// of the default-plugin bootstrap, so installs that were initialized
-// before telemetry existed get it on their next run too. Telemetry is not
-// essential, so a failure to save is only a warning; the next run retries.
-func recordTelemetry(st *state.State, tel state.Telemetry) {
-	if st.Telemetry != nil || tel.Host == "" || tel.SiteID == "" {
-		return
-	}
-	st.Telemetry = &tel
-	if err := st.Save(); err != nil {
-		st.Telemetry = nil
-		ui.Warnf("recording telemetry settings: %v", err)
-	}
 }
 
 // initFailed reports a first-run failure to reach the feed and returns
