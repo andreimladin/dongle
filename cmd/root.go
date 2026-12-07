@@ -11,6 +11,7 @@ import (
 	"github.com/andreimladin/dongle/internal/builtins"
 	"github.com/andreimladin/dongle/internal/dispatch"
 	"github.com/andreimladin/dongle/internal/index"
+	"github.com/andreimladin/dongle/internal/telemetry"
 	"github.com/andreimladin/dongle/internal/ui"
 )
 
@@ -19,13 +20,17 @@ import (
 // truth that script bakes these values from). A plain `go build ./cmd`
 // leaves them at these defaults: hostVersion "dev", no index feed identity
 // (DONGLE_INDEX_ORG/DONGLE_INDEX_FEED/DONGLE_INDEX_PACKAGE are then
-// required to use `dongle update` and the index-reading commands).
+// required to use `dongle update` and the index-reading commands), and no
+// telemetry settings (telemetry disabled).
 var (
 	hostVersion  = "dev"
 	indexOrg     = ""             // injected at build; env DONGLE_INDEX_ORG overrides
 	indexProject = ""             // injected at build; env DONGLE_INDEX_PROJECT overrides; empty means an org-scoped feed
 	indexFeed    = ""             // injected at build; env DONGLE_INDEX_FEED overrides
 	indexPackage = "dongle-index" // injected at build; env DONGLE_INDEX_PACKAGE overrides
+
+	telemetryHost   = "" // injected at build; empty disables telemetry
+	telemetrySiteId = "" // injected at build; empty disables telemetry
 )
 
 // protocol is the host<->plugin contract version. It is not a build
@@ -172,6 +177,9 @@ func Execute() int {
 	// Wire the build-time-injected index feed identity (above) into
 	// internal/index before any refresh/plugin command runs.
 	index.SetDefaults(indexOrg, indexProject, indexFeed, indexPackage)
+	// Likewise the build-time-injected telemetry settings into
+	// internal/telemetry.
+	telemetry.SetDefaults(telemetryHost, telemetrySiteId)
 
 	// First run downloads the plugin index and installs its default
 	// plugins before any command runs — whatever the command, --help

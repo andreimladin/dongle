@@ -58,10 +58,10 @@ cross-compiles: it needs Go and nothing else — no `az`, no feed access.
 
 ### Build inputs are injected at build time (`configs/config.yaml`)
 
-`hostVersion` and the index feed identity (org/project/feed/package name)
-are not hardcoded in Go — they're plain vars in `cmd/root.go` (`protocol`,
-the host↔plugin contract version, stays a `const`), stamped in at build
-time via `-ldflags -X`:
+`hostVersion`, the index feed identity (org/project/feed/package name)
+and the telemetry settings (host/site id) are not hardcoded in Go —
+they're plain vars in `cmd/root.go` (`protocol`, the host↔plugin contract
+version, stays a `const`), stamped in at build time via `-ldflags -X`:
 
 - A plain `go build ./cmd` leaves them at their zero-value defaults:
   `hostVersion` is `"dev"` and no index org/feed is baked in — set
@@ -69,17 +69,17 @@ time via `-ldflags -X`:
   `DONGLE_INDEX_PROJECT`/`DONGLE_INDEX_PACKAGE`) at runtime to use first-run
   initialization, `dongle update` and the index-reading commands locally.
   Without them, first-run initialization is skipped.
-- `scripts/build.sh` stamps all five, with the index feed
+- `scripts/build.sh` stamps all seven, with the index feed
   identity read from `configs/config.yaml` via `tools/readconfig` — a small
   build-time-only Go helper (reuses `gopkg.in/yaml.v3`, not a `dongle`
   subcommand) whose `--index` flag prints `INDEX_ORG`/`INDEX_PROJECT`/
   `INDEX_FEED`/`INDEX_PACKAGE` as `eval`-able shell assignments — so the
   script itself hardcodes none of it. Its `--telemetry` flag likewise prints
   `TELEMETRY_HOST`/`TELEMETRY_SITEID`, which the script stamps into
-  `internal/telemetry`'s `host`/`siteId` vars (`-X` on a non-`main` package
-  takes the full import path, `<module>/internal/telemetry.host`; the script
-  reads the module path with `go list -m`). A plain `go build` leaves them
-  empty, i.e. telemetry disabled. `hostVersion` still comes from outside
+  `cmd/root.go`'s `telemetryHost`/`telemetrySiteId` vars; like the index
+  identity, they're wired into `internal/telemetry` at startup
+  (`telemetry.SetDefaults`). A plain `go build` leaves them empty, i.e.
+  telemetry disabled. `hostVersion` still comes from outside
   the script — the pipeline's `DONGLE_VERSION` — and is **required** in CI
   (detected via `CI`/`TF_BUILD`/`GITHUB_ACTIONS`); locally it falls back to
   `git describe`, then `"dev"`.
@@ -278,7 +278,8 @@ scripts/build.sh        the release build script: build.sh <os> <arch>
 cmd/                    host entry (cobra): main.go, root.go (root command +
                         plugin dispatch fall-through, plus the
                         hostVersion/indexOrg/indexProject/indexFeed/
-                        indexPackage vars + protocol const, injected via
+                        indexPackage/telemetryHost/telemetrySiteId vars +
+                        protocol const, injected via
                         -ldflags — calls builtins.Initialize() for first
                         run), plugins.go (search/
                         install/remove/upgrade), update.go, support.go
@@ -293,8 +294,9 @@ internal/builtins/     the builtin commands, one file each: search.go
                         internal/index/state/ui
 internal/ui/           TTY-aware output: aligned tables, color, status
                         lines, spinner, y/N prompt
-internal/telemetry/    usage telemetry (draft): host/siteId injected at
-                        build time from configs/config.yaml via -ldflags
+internal/telemetry/    usage telemetry (draft): host/siteId baked into
+                        cmd/root.go from configs/config.yaml via -ldflags,
+                        wired in at startup via SetDefaults
 internal/index/        feed-archive catalog: downloads + extracts the
                         versioned dongle-index package, Prepare/Update
                         (ensure cache, 1h TTL, version check, update
