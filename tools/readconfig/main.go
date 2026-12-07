@@ -14,7 +14,8 @@
 // eval-able shell assignments.
 //
 // --telemetry prints TELEMETRY_HOST/TELEMETRY_SITEID as eval-able shell
-// assignments.
+// assignments. telemetry.siteId must be an integer; anything else is
+// rejected as an invalid config.
 //
 // At least one of --index/--telemetry is required; both may be given.
 //
@@ -39,7 +40,7 @@ type buildConfig struct {
 	} `yaml:"index"`
 	Telemetry struct {
 		Host   string `yaml:"host"`
-		SiteID string `yaml:"siteId"`
+		SiteID int    `yaml:"siteId"`
 	} `yaml:"telemetry"`
 }
 
@@ -81,7 +82,7 @@ func run(args []string) int {
 	}
 	if *telemetry {
 		fmt.Printf("TELEMETRY_HOST=%q\n", cfg.Telemetry.Host)
-		fmt.Printf("TELEMETRY_SITEID=%q\n", cfg.Telemetry.SiteID)
+		fmt.Printf("TELEMETRY_SITEID=%d\n", cfg.Telemetry.SiteID)
 	}
 	return 0
 }

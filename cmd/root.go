@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -30,7 +31,7 @@ var (
 	indexPackage = "dongle-index" // injected at build; env DONGLE_INDEX_PACKAGE overrides
 
 	telemetryHost   = "" // injected at build; empty disables telemetry
-	telemetrySiteId = "" // injected at build; empty disables telemetry
+	telemetrySiteId = "" // injected at build; an integer (-X can only set strings, so parsed in Execute); empty or 0 disables telemetry
 )
 
 // protocol is the host<->plugin contract version. It is not a build
@@ -179,7 +180,12 @@ func Execute() int {
 	index.SetDefaults(indexOrg, indexProject, indexFeed, indexPackage)
 	// Likewise the build-time-injected telemetry settings into
 	// internal/telemetry.
-	telemetry.SetDefaults(telemetryHost, telemetrySiteId)
+	siteID, err := parseSiteID(telemetrySiteId)
+	if err != nil {
+		ui.Errorf("invalid build-time telemetry site id %q: %v", telemetrySiteId, err)
+		return 1
+	}
+	telemetry.SetDefaults(telemetryHost, siteID)
 
 	// First run downloads the plugin index and installs its default
 	// plugins before any command runs — whatever the command, --help
@@ -202,4 +208,16 @@ func Execute() int {
 		return 2
 	}
 	return 0
+}
+
+// parseSiteID parses the build-time-injected telemetry site id. -X can
+// only inject strings, so it arrives as one; empty (a plain `go build`)
+// means 0, i.e. telemetry disabled. scripts/build.sh only ever injects an
+// integer (tools/readconfig rejects anything else), so an error here means
+// the binary was built with a hand-written -ldflags.
+func parseSiteID(s string) (int, error) {
+	if s == "" {
+		return 0, nil
+	}
+	return strconv.Atoi(s)
 }
