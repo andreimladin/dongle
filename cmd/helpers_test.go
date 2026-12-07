@@ -19,12 +19,8 @@ import (
 // empty, so no real `az` (or feed) can be reached.
 func run(t *testing.T, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
-	if args == nil {
-		args = []string{} // nil would make cobra fall back to os.Args
-	}
-	rootCmd.SetArgs(args)
 	defer resetFlags(rootCmd)
-	stdout, stderr = testutil.Capture(t, func() { code = Execute() })
+	stdout, stderr = testutil.Capture(t, func() { code = Execute(args) })
 	return code, stdout, stderr
 }
 

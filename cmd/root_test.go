@@ -31,7 +31,68 @@ func TestVersionFlag(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	mustContain(t, "stdout", stdout, "dongle", hostVersion, "no plugins installed")
+	mustContain(t, "stdout", stdout, "dongle", hostVersion, "not initialized", "installed plugins: none")
+}
+
+// withFeed bakes in a feed identity for the test, so first-run
+// initialization would try (and, with no az on PATH, fail) to reach it.
+func withFeed(t *testing.T) {
+	t.Helper()
+	origOrg, origFeed := indexOrg, indexFeed
+	indexOrg, indexFeed = "acme", "plugins"
+	t.Cleanup(func() { indexOrg, indexFeed = origOrg, origFeed })
+}
+
+// Help and version requests must print and exit without first-run
+// initialization: with a feed configured but unreachable, they still
+// succeed, contact nothing and leave the data dir untouched.
+func TestHelpAndVersionSkipFirstRun(t *testing.T) {
+	cases := []struct {
+		args   []string
+		stdout string
+	}{
+		{nil, "dongle <plugin> [args...]"},
+		{[]string{"--help"}, "dongle <plugin> [args...]"},
+		{[]string{"-h"}, "dongle <plugin> [args...]"},
+		{[]string{"install", "--help"}, "dongle install <name>"},
+		{[]string{"install", "deploy", "-h"}, "dongle install <name>"},
+		{[]string{"--version"}, "installed plugins: none"},
+		{[]string{"-V"}, "installed plugins: none"},
+		{[]string{"upgrade", "--version"}, "installed plugins: none"},
+	}
+	for _, c := range cases {
+		t.Run(strings.Join(c.args, " "), func(t *testing.T) {
+			dataDir := testutil.Isolate(t) // empty PATH: no az
+			withFeed(t)
+			code, stdout, stderr := run(t, c.args...)
+			if code != 0 {
+				t.Fatalf("exit %d; stderr:\n%s", code, stderr)
+			}
+			mustContain(t, "stdout", stdout, c.stdout)
+			if strings.Contains(stderr, "plugin index") {
+				t.Errorf("first-run initialization ran; stderr:\n%s", stderr)
+			}
+			if _, err := os.Stat(filepath.Join(dataDir, "state.json")); err == nil {
+				t.Errorf("state.json was written")
+			}
+		})
+	}
+}
+
+// A help flag after a plugin name, or after "--", is not dongle's: those
+// invocations are normal commands and still initialize first.
+func TestHelpFlagNotForDongleStillInitializes(t *testing.T) {
+	for _, args := range [][]string{{"deploy", "--help"}, {"search", "--", "--help"}} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			testutil.Isolate(t)
+			withFeed(t)
+			code, _, stderr := run(t, args...)
+			if code != 1 {
+				t.Fatalf("exit %d, want 1", code)
+			}
+			mustContain(t, "stderr", stderr, "couldn't reach the feed to initialize dongle")
+		})
+	}
 }
 
 func TestUnknownCommands(t *testing.T) {
@@ -148,16 +209,15 @@ func TestUnreadableStateWhenResolvingPlugin(t *testing.T) {
 	mustContain(t, "stderr", stderr, "error: reading state:")
 }
 
-// First-run initialization runs before every command; when it fails (here:
+// First-run initialization runs before every command (except help and
+// version requests, see TestHelpAndVersionSkipFirstRun); when it fails (here:
 // a feed is baked in, but there's no az to reach it) the command must not
 // run and its exit code is Initialize's.
 func TestFirstRunFailureStopsTheCommand(t *testing.T) {
 	testutil.Isolate(t) // empty PATH: no az
-	origOrg, origFeed := indexOrg, indexFeed
-	indexOrg, indexFeed = "acme", "plugins"
-	defer func() { indexOrg, indexFeed = origOrg, origFeed }()
+	withFeed(t)
 
-	code, stdout, stderr := run(t, "--version")
+	code, stdout, stderr := run(t, "search")
 	if code != 1 {
 		t.Fatalf("exit %d, want 1", code)
 	}

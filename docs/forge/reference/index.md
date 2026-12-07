@@ -31,7 +31,7 @@ unknown name.
 | flag | effect |
 |---|---|
 | `-h`, `--help` | print help for dongle, or for the command it follows (`dongle install --help`). After a plugin name (`dongle deploy --help`), it goes to the plugin instead |
-| `--version` | print dongle's version, the index version, and installed plugins (see [`--version`](#dongle---version)). Only valid as the first argument |
+| `-V`, `--version` | print dongle's version, the index version, and installed plugins (see [`--version`](#dongle---version)), even after a builtin command (`dongle install --version`). After a plugin name, it goes to the plugin instead |
 
 ## Index sync flags
 
@@ -168,10 +168,12 @@ installed plugins:
   <name>  <version>
 ```
 
-- `index none` when no index is cached.
-- `no plugins installed` when there are none.
+- `index not initialized` when no index is cached.
+- `installed plugins: none` when there are none.
 
-This is also how you list installed plugins. Doesn't contact the feed.
+This is also how you list installed plugins. Doesn't contact the feed, and
+doesn't trigger first-run setup: on a new machine it simply reports
+`not initialized` and `none`. `-V` is short for `--version`.
 
 ## `dongle <plugin>`
 

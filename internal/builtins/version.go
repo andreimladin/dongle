@@ -10,8 +10,13 @@ import (
 )
 
 // Version prints the `dongle --version` report: the host's own version
-// and the index version in use as aligned key/value lines, then a blank
-// line and every installed plugin (or "no plugins installed").
+// and the index version in use (or "not initialized" when no index is
+// cached) as aligned key/value lines, then a blank line and every
+// installed plugin (or "installed plugins: none").
+//
+// It reads only local state and the cached index version — never the
+// feed — so it works on a machine first-run initialization hasn't set up
+// yet, and Execute runs it without initializing (see cmd's metaRequest).
 func Version(hostVersion string) int {
 	st, err := state.Load()
 	if err != nil {
@@ -21,7 +26,7 @@ func Version(hostVersion string) int {
 
 	var top ui.Table
 	top.Row(0, "dongle", hostVersion)
-	iv := "none"
+	iv := "not initialized"
 	if v, ok := index.CachedVersion(); ok {
 		iv = v
 	}
@@ -31,7 +36,7 @@ func Version(hostVersion string) int {
 	fmt.Println()
 	names := sortedNames(st)
 	if len(names) == 0 {
-		fmt.Println("no plugins installed")
+		fmt.Println("installed plugins: none")
 		return 0
 	}
 	fmt.Println("installed plugins:")

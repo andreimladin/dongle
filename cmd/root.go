@@ -87,7 +87,7 @@ Everything after the plugin name is passed to it unchanged.`,
 		switch args[0] {
 		case "-h", "--help":
 			return cmd.Help()
-		case "--version":
+		case "-V", "--version":
 			return exitCode(builtins.Version(hostVersion))
 		}
 		return runPlugin(cmd, args)
@@ -162,7 +162,7 @@ func init() {
 	rootCmd.SetUsageTemplate(usageTemplate + def[strings.Index(def, "\nAliases:"):])
 	// --version is handled by hand in rootCmd.RunE (flag parsing is off on
 	// the root); it's declared here only so it's listed in --help.
-	rootCmd.Flags().Bool("version", false, "print dongle, index and installed plugin versions")
+	rootCmd.Flags().BoolP("version", "V", false, "print dongle, index and installed plugin versions")
 	rootCmd.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
 		ui.Errorf("%v", err)
 		fmt.Fprintf(os.Stderr, "Run '%s --help' for usage.\n", c.CommandPath())
@@ -171,8 +171,10 @@ func init() {
 	rootCmd.AddCommand(searchCmd, installCmd, removeCmd, upgradeCmd, updateCmd, supportCmd)
 }
 
-// Execute runs the root command and returns the process exit code.
-func Execute() int {
+// Execute runs the root command on args (os.Args minus the program name)
+// and returns the process exit code. args are passed explicitly so the
+// first-run guard below and cobra always see the same invocation.
+func Execute(args []string) int {
 	// Wire the build-time-injected index feed identity (above) into
 	// internal/index before any refresh/plugin command runs.
 	index.SetDefaults(indexOrg, indexProject, indexFeed, indexPackage)
@@ -181,13 +183,27 @@ func Execute() int {
 	telemetry.SetDefaults(telemetryHost, telemetrySiteId)
 
 	// First run downloads the plugin index and installs its default
-	// plugins before any command runs — whatever the command, --help
-	// included. Nothing is embedded in the binary, so this needs the feed;
-	// on failure nothing is changed and the next run retries.
-	if code := builtins.Initialize(hostVersion, protocol); code != 0 {
-		return code
+	// plugins before the command runs. Nothing is embedded in the binary,
+	// so this needs the feed; on failure nothing is changed and the next
+	// run retries. A request for help or the version report is exempt: it
+	// must print and exit without touching the feed, initialized or not.
+	switch metaRequest(args) {
+	case versionRequest:
+		// Reads only local state and the cached index version, whatever
+		// command it was asked on.
+		return builtins.Version(hostVersion)
+	case helpRequest:
+		// cobra renders it below; nothing else runs.
+	default:
+		if code := builtins.Initialize(hostVersion, protocol); code != 0 {
+			return code
+		}
 	}
 
+	if args == nil {
+		args = []string{} // nil would make cobra fall back to os.Args
+	}
+	rootCmd.SetArgs(args)
 	cmd, err := rootCmd.ExecuteC()
 	if err != nil {
 		var ee *exitError
@@ -201,4 +217,57 @@ func Execute() int {
 		return 2
 	}
 	return 0
+}
+
+// request classifies an invocation for Execute's first-run guard.
+type request int
+
+const (
+	normalRequest  request = iota // anything else: first-run init applies
+	helpRequest                   // --help/-h (or bare `dongle`)
+	versionRequest                // --version/-V
+)
+
+// metaRequest reports whether args (os.Args minus the program name) only
+// ask for help or the version report — at the root or on any builtin
+// subcommand — so Execute can skip first-run initialization for them.
+//
+// At the root only the first argument counts, mirroring rootCmd.RunE:
+// anything after a plugin name belongs to the plugin, so `dongle deploy
+// --help` is a plugin run (it needs deploy installed, i.e. initialization)
+// and is classified normal. On a builtin subcommand the flag may appear
+// anywhere before a "--" terminator, as cobra would parse it; the first
+// help/version flag found wins. A bare `dongle` prints the root help, so
+// it counts as a help request too.
+func metaRequest(args []string) request {
+	if len(args) == 0 {
+		return helpRequest
+	}
+	if r := metaFlag(args[0]); r != normalRequest {
+		return r
+	}
+	cmd, rest, err := rootCmd.Find(args)
+	if err != nil || cmd == rootCmd || cmd == helpCmd {
+		return normalRequest // a plugin run (or unknown name)
+	}
+	for _, a := range rest {
+		if a == "--" {
+			break
+		}
+		if r := metaFlag(a); r != normalRequest {
+			return r
+		}
+	}
+	return normalRequest
+}
+
+// metaFlag classifies a single argument as a help or version flag.
+func metaFlag(arg string) request {
+	switch arg {
+	case "-h", "--help":
+		return helpRequest
+	case "-V", "--version":
+		return versionRequest
+	}
+	return normalRequest
 }

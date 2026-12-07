@@ -115,7 +115,7 @@ newest version.
 Open a new terminal and run:
 
 ```sh
-dongle --version
+dongle search
 ```
 
 The first time, dongle sets itself up: it downloads the plugin index from
@@ -128,15 +128,13 @@ a few seconds. **It needs network access and the `az login` from
 ✓ Installed tacho 1.2.0
 ✓ Installed bell 0.3.1
 ✓ Initialization complete.
-dongle    1.0.0
-index     1.4.0
-
-installed plugins:
-  bell    0.3.1
-  tacho   1.2.0
 ```
 
-(Your versions and default plugins may differ.)
+followed by the list of available plugins. (Your versions and default
+plugins may differ.) `dongle --help` and `dongle --version` don't trigger
+this setup — they work offline, and before setup `--version` shows
+`index not initialized`. Run `dongle --version` afterwards to see what was
+installed.
 
 If you see `couldn't reach the feed to initialize dongle`, check your
 connection and that you're signed in (`az login`), then run the command
