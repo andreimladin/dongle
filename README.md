@@ -78,11 +78,8 @@ version, stays a `const`), stamped in at build time via `-ldflags -X`:
   `TELEMETRY_HOST`/`TELEMETRY_SITEID`, which the script stamps into
   `cmd/root.go`'s `telemetryHost`/`telemetrySiteId` vars; like the index
   identity, they're wired into `internal/telemetry` at startup
-  (`telemetry.SetDefaults`). `siteId` is an integer: `readconfig` rejects a
-  non-integer value at build time, and since `-X` can only set strings,
-  `cmd/root.go` parses `telemetrySiteId` into an `int` before handing it
-  over. A plain `go build` leaves them empty (site id 0), i.e. telemetry
-  disabled. `hostVersion` still comes from outside
+  (`telemetry.SetDefaults`). A plain `go build` leaves them empty, i.e.
+  telemetry disabled. `hostVersion` still comes from outside
   the script — the pipeline's `DONGLE_VERSION` — and is **required** in CI
   (detected via `CI`/`TF_BUILD`/`GITHUB_ACTIONS`); locally it falls back to
   `git describe`, then `"dev"`.
@@ -96,7 +93,7 @@ index:
   package: dongle-index
 telemetry:
   host: "" # TODO: set the telemetry endpoint host
-  siteId: 0 # TODO: set the telemetry site id (integer)
+  siteId: "" # TODO: set the telemetry site id
 ```
 
 `configs/config.yaml` (see `configs/README.md`) is human-edited and consumed

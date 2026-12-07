@@ -18,8 +18,7 @@ index:
   package: dongle-index # must match PACKAGE_NAME in the index repo's publish pipeline
 
 # Telemetry settings, baked into internal/telemetry (host, siteId) via
-# -ldflags -X. Leave host empty or siteId 0 to build a binary with telemetry
-# disabled. siteId must be an integer.
+# -ldflags -X. Leave either empty to build a binary with telemetry disabled.
 telemetry:
   host: "" # TODO: set the telemetry endpoint host
-  siteId: 0 # TODO: set the telemetry site id (integer)
+  siteId: "" # TODO: set the telemetry site id
