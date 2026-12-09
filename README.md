@@ -194,7 +194,7 @@ scratch. A default that can never be installed on this machine — not in the
 index, incompatible with this host's version/protocol, or no build for this
 os/arch — is skipped with a warning instead, since retrying wouldn't help.
 Every command triggers it on first run — builtins and plugin runs alike —
-**except `dongle --help` and `dongle --version`** (or `-h`/`-V`), which
+**except `dongle --help` (or `-h`) and `dongle --version`**, which
 never touch the feed. `--version` on an uninitialized machine reports
 `index not initialized` and `installed plugins: none`. A flag after a
 plugin name belongs to the plugin, so `dongle deploy --help` is a plugin

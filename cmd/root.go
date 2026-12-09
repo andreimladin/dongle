@@ -87,7 +87,7 @@ Everything after the plugin name is passed to it unchanged.`,
 		switch args[0] {
 		case "-h", "--help":
 			return cmd.Help()
-		case "-V", "--version":
+		case "--version":
 			return exitCode(builtins.Version(hostVersion))
 		}
 		return runPlugin(cmd, args)
@@ -162,7 +162,7 @@ func init() {
 	rootCmd.SetUsageTemplate(usageTemplate + def[strings.Index(def, "\nAliases:"):])
 	// --version is handled by hand in rootCmd.RunE (flag parsing is off on
 	// the root); it's declared here only so it's listed in --help.
-	rootCmd.Flags().BoolP("version", "V", false, "print dongle, index and installed plugin versions")
+	rootCmd.Flags().Bool("version", false, "print dongle, index and installed plugin versions")
 	rootCmd.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
 		ui.Errorf("%v", err)
 		fmt.Fprintf(os.Stderr, "Run '%s --help' for usage.\n", c.CommandPath())
@@ -208,13 +208,13 @@ func Execute() int {
 }
 
 // isHelpOrVersion reports whether args is `dongle --help` or `dongle
-// --version` (or -h/-V): only the first argument counts.
+// --version` (or -h): only the first argument counts.
 func isHelpOrVersion(args []string) bool {
 	if len(args) == 0 {
 		return false
 	}
 	switch args[0] {
-	case "-h", "--help", "-V", "--version":
+	case "-h", "--help", "--version":
 		return true
 	}
 	return false

@@ -54,7 +54,6 @@ func TestHelpAndVersionSkipFirstRun(t *testing.T) {
 		{"--help", "dongle <plugin> [args...]"},
 		{"-h", "dongle <plugin> [args...]"},
 		{"--version", "installed plugins: none"},
-		{"-V", "installed plugins: none"},
 	}
 	for _, c := range cases {
 		t.Run(c.arg, func(t *testing.T) {
