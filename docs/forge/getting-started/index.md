@@ -112,16 +112,31 @@ newest version.
 
 ## Step 3 — First run
 
-Open a new terminal and run:
+Open a new terminal and check that dongle is installed:
+
+```sh
+dongle --version
+```
+
+```
+dongle    1.0.0
+index     not initialized
+
+installed plugins: none
+```
+
+dongle isn't set up yet: `--version` (like `--help`) only reports what's on
+your machine and never contacts the feed.
+
+The first time you run **any other command**, dongle sets itself up before
+running it: it downloads the plugin index from the feed and installs the
+default plugins. This happens only once and takes a few seconds. **It needs
+network access and the `az login` from
+[Step 1](#step-1--prerequisites)**. For example, list the available plugins:
 
 ```sh
 dongle search
 ```
-
-The first time, dongle sets itself up: it downloads the plugin index from
-the feed and installs the default plugins. This happens only once and takes
-a few seconds. **It needs network access and the `az login` from
-[Step 1](#step-1--prerequisites)**:
 
 ```
 ✓ Downloaded plugin index 1.4.0
@@ -130,11 +145,19 @@ a few seconds. **It needs network access and the `az login` from
 ✓ Initialization complete.
 ```
 
-followed by the list of available plugins. (Your versions and default
-plugins may differ.) `dongle --help` and `dongle --version` don't trigger
-this setup — they work offline, and before setup `--version` shows
-`index not initialized`. Run `dongle --version` afterwards to see what was
-installed.
+followed by the list of available plugins. Run `dongle --version` again to
+see what was installed:
+
+```
+dongle    1.0.0
+index     1.4.0
+
+installed plugins:
+  bell    0.3.1
+  tacho   1.2.0
+```
+
+(Your versions and default plugins may differ.)
 
 If you see `couldn't reach the feed to initialize dongle`, check your
 connection and that you're signed in (`az login`), then run the command

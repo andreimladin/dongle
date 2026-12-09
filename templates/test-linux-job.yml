@@ -8,10 +8,11 @@
 #                                    2. az artifacts universal download
 #                                    3. chmod +x, mv to ~/.local/bin/dongle
 #                                    4. put ~/.local/bin on PATH
-#   Step 3 — First run       `dongle search` in a new shell
+#   Step 3 — First run       in a new shell: `dongle --version` (must not
+#                            initialize), `dongle search` (initializes),
+#                            `dongle --version` again (lists the defaults)
 #
-# plus `dongle --version` (before first run: must not initialize; after:
-# lists the defaults) and `dongle --help`. The guide's commands are used verbatim, except that
+# plus `dongle --help`. The guide's commands are used verbatim, except that
 # the download has the feed values filled in and takes `dongleVersion`
 # (default "*" = latest, as in the guide). If you change those docs steps,
 # change this template too.
