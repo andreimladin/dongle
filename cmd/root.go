@@ -171,10 +171,8 @@ func init() {
 	rootCmd.AddCommand(searchCmd, installCmd, removeCmd, upgradeCmd, updateCmd, supportCmd)
 }
 
-// Execute runs the root command on args (os.Args minus the program name)
-// and returns the process exit code. args are passed explicitly so the
-// first-run guard below and cobra always see the same invocation.
-func Execute(args []string) int {
+// Execute runs the root command and returns the process exit code.
+func Execute() int {
 	// Wire the build-time-injected index feed identity (above) into
 	// internal/index before any refresh/plugin command runs.
 	index.SetDefaults(indexOrg, indexProject, indexFeed, indexPackage)
@@ -188,16 +186,12 @@ func Execute(args []string) int {
 	// run retries. `dongle --help` and `dongle --version` skip it: they
 	// only print, and must work offline. (A flag after a plugin name is the
 	// plugin's, so `dongle <plugin> --help` still initializes.)
-	if !isHelpOrVersion(args) {
+	if !isHelpOrVersion(os.Args[1:]) {
 		if code := builtins.Initialize(hostVersion, protocol); code != 0 {
 			return code
 		}
 	}
 
-	if args == nil {
-		args = []string{} // nil would make cobra fall back to os.Args
-	}
-	rootCmd.SetArgs(args)
 	cmd, err := rootCmd.ExecuteC()
 	if err != nil {
 		var ee *exitError
