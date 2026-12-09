@@ -12,10 +12,12 @@
 #
 # hostVersion comes from outside this script: the pipeline sets
 # DONGLE_VERSION (required in CI); locally it falls back to `git describe`,
-# then "dev". The index feed identity (org/project/feed/package) comes from
-# configs/index.yaml — read through tools/readconfig, so this script
-# hardcodes none of it — and is baked in via -ldflags alongside
-# hostVersion, so the binary knows where to download its index from.
+# then "dev". The index feed identity (org/project/feed/package) and the
+# telemetry settings (host/siteId) come from configs/config.yaml — read
+# through tools/readconfig, so this script hardcodes none of it — and are
+# baked into package main via -ldflags alongside hostVersion; cmd/root.go
+# then wires them into internal/index (so the binary knows where to
+# download its index from) and internal/telemetry at startup.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -36,7 +38,7 @@ version="${DONGLE_VERSION:-$(git describe --tags --always --dirty 2>/dev/null ||
 TOOLBIN=$(mktemp -d)
 trap 'rm -rf "$TOOLBIN"' EXIT
 go build -o "$TOOLBIN/readconfig" ./tools/readconfig
-eval "$("$TOOLBIN/readconfig" --index)" # INDEX_ORG, INDEX_PROJECT, INDEX_FEED, INDEX_PACKAGE
+eval "$("$TOOLBIN/readconfig" --index --telemetry)" # INDEX_*, TELEMETRY_HOST, TELEMETRY_SITEID
 
 out="dist/dongle-${goos}-${goarch}"
 [ "$goos" = "windows" ] && out="${out}.exe"
@@ -48,7 +50,9 @@ GOOS="$goos" GOARCH="$goarch" go build \
 		-X main.indexOrg=$INDEX_ORG \
 		-X main.indexProject=$INDEX_PROJECT \
 		-X main.indexFeed=$INDEX_FEED \
-		-X main.indexPackage=$INDEX_PACKAGE" \
+		-X main.indexPackage=$INDEX_PACKAGE \
+		-X main.telemetryHost=$TELEMETRY_HOST \
+		-X main.telemetrySiteId=$TELEMETRY_SITEID" \
 	-o "$out" ./cmd
 
 echo "done: ${out}"

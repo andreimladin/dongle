@@ -1,5 +1,6 @@
-# index.yaml — the single source of truth for the index feed identity baked
-# into release binaries via -ldflags. Build input; read at build time by
+# config.yaml — the general build config: the single source of truth for the
+# build inputs baked into release binaries via -ldflags (the index feed
+# identity and the telemetry settings). Build input; read at build time by
 # tools/readconfig, not at runtime.
 #
 # There is no plugin list here: release binaries embed nothing. The plugins
@@ -15,3 +16,9 @@ index:
   project: "" # TODO: set for a project-scoped feed; leave empty for org-scoped
   feed: "[FEED]" # TODO: set the real shared feed name
   package: dongle-index # must match PACKAGE_NAME in the index repo's publish pipeline
+
+# Telemetry settings, baked into internal/telemetry (host, siteId) via
+# -ldflags -X. Leave either empty to build a binary with telemetry disabled.
+telemetry:
+  host: "" # TODO: set the telemetry endpoint host
+  siteId: "" # TODO: set the telemetry site id

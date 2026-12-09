@@ -11,21 +11,25 @@ import (
 	"github.com/andreimladin/dongle/internal/builtins"
 	"github.com/andreimladin/dongle/internal/dispatch"
 	"github.com/andreimladin/dongle/internal/index"
+	"github.com/andreimladin/dongle/internal/telemetry"
 	"github.com/andreimladin/dongle/internal/ui"
 )
 
 // Build-time build inputs, injected via -ldflags at build time (see
-// scripts/build.sh and configs/index.yaml — the human-edited source of
+// scripts/build.sh and configs/config.yaml — the human-edited source of
 // truth that script bakes these values from). A plain `go build ./cmd`
 // leaves them at these defaults: hostVersion "dev" and no index feed
 // identity, so `dongle update` and the index-reading commands need the
 // feed stamped in with -ldflags -X (there are no runtime overrides).
 var (
 	hostVersion  = "dev"
-	indexOrg     = ""             // injected at build
-	indexProject = ""             // injected at build; empty means an org-scoped feed
-	indexFeed    = ""             // injected at build
-	indexPackage = "dongle-index" // injected at build
+	indexOrg     = ""             // injected at build; env DONGLE_INDEX_ORG overrides
+	indexProject = ""             // injected at build; env DONGLE_INDEX_PROJECT overrides; empty means an org-scoped feed
+	indexFeed    = ""             // injected at build; env DONGLE_INDEX_FEED overrides
+	indexPackage = "dongle-index" // injected at build; env DONGLE_INDEX_PACKAGE overrides
+
+	telemetryHost   = "" // injected at build; empty disables telemetry
+	telemetrySiteId = "" // injected at build; empty disables telemetry
 )
 
 // protocol is the host<->plugin contract version. It is not a build
@@ -172,6 +176,9 @@ func Execute() int {
 	// Wire the build-time-injected index feed identity (above) into
 	// internal/index before any refresh/plugin command runs.
 	index.SetDefaults(indexOrg, indexProject, indexFeed, indexPackage)
+	// Likewise the build-time-injected telemetry settings into
+	// internal/telemetry.
+	telemetry.SetDefaults(telemetryHost, telemetrySiteId)
 
 	// First run downloads the plugin index and installs its default
 	// plugins before any command runs — whatever the command, --help

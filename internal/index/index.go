@@ -18,7 +18,7 @@
 //
 // The feed package identity (org/project/feed/package name) is a
 // build-time build input — baked in via -ldflags at build time (see
-// cmd/root.go and configs/index.yaml) and wired into this package once at
+// cmd/root.go and configs/config.yaml) and wired into this package once at
 // startup via SetDefaults. It deliberately can't be overridden at runtime
 // (no environment variables): a binary only ever reads the index it was
 // built for.
