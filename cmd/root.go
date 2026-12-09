@@ -18,10 +18,9 @@ import (
 // Build-time build inputs, injected via -ldflags at build time (see
 // scripts/build.sh and configs/config.yaml — the human-edited source of
 // truth that script bakes these values from). A plain `go build ./cmd`
-// leaves them at these defaults: hostVersion "dev", no index feed identity
-// (DONGLE_INDEX_ORG/DONGLE_INDEX_FEED/DONGLE_INDEX_PACKAGE are then
-// required to use `dongle update` and the index-reading commands), and no
-// telemetry settings (telemetry disabled).
+// leaves them at these defaults: hostVersion "dev" and no index feed
+// identity, so `dongle update` and the index-reading commands need the
+// feed stamped in with -ldflags -X (there are no runtime overrides).
 var (
 	hostVersion  = "dev"
 	indexOrg     = ""             // injected at build; env DONGLE_INDEX_ORG overrides
