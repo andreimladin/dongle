@@ -141,7 +141,7 @@ not a rewrite of the build itself.
 ### First run: download the index, install its defaults
 
 The binary ships with nothing, so the first time it runs (before any
-command except a help or version request — see below)
+command except `dongle --help` and `dongle --version` — see below)
 `internal/builtins.Initialize` sets it up from the feed:
 
 1. downloads the latest `dongle-index` package from the feed (the same
@@ -194,12 +194,11 @@ scratch. A default that can never be installed on this machine — not in the
 index, incompatible with this host's version/protocol, or no build for this
 os/arch — is skipped with a warning instead, since retrying wouldn't help.
 Every command triggers it on first run — builtins and plugin runs alike —
-**except a help or version request**: `--help`/`-h` or `--version`/`-V` at
-the root or on any builtin subcommand (and a bare `dongle`, which prints
-help) skip it and never touch the feed. `--version` on an uninitialized
-machine reports `index not initialized` and `installed plugins: none`. A
-flag after a plugin name belongs to the plugin, so `dongle deploy --help`
-is a plugin run and does initialize.
+**except `dongle --help` and `dongle --version`** (or `-h`/`-V`), which
+never touch the feed. `--version` on an uninitialized machine reports
+`index not initialized` and `installed plugins: none`. A flag after a
+plugin name belongs to the plugin, so `dongle deploy --help` is a plugin
+run and does initialize.
 
 ### The index cache after first run
 

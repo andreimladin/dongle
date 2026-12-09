@@ -43,28 +43,24 @@ func withFeed(t *testing.T) {
 	t.Cleanup(func() { indexOrg, indexFeed = origOrg, origFeed })
 }
 
-// Help and version requests must print and exit without first-run
-// initialization: with a feed configured but unreachable, they still
-// succeed, contact nothing and leave the data dir untouched.
+// `dongle --help` and `dongle --version` must print and exit without
+// first-run initialization: with a feed configured but unreachable, they
+// still succeed, contact nothing and leave the data dir untouched.
 func TestHelpAndVersionSkipFirstRun(t *testing.T) {
 	cases := []struct {
-		args   []string
+		arg    string
 		stdout string
 	}{
-		{nil, "dongle <plugin> [args...]"},
-		{[]string{"--help"}, "dongle <plugin> [args...]"},
-		{[]string{"-h"}, "dongle <plugin> [args...]"},
-		{[]string{"install", "--help"}, "dongle install <name>"},
-		{[]string{"install", "deploy", "-h"}, "dongle install <name>"},
-		{[]string{"--version"}, "installed plugins: none"},
-		{[]string{"-V"}, "installed plugins: none"},
-		{[]string{"upgrade", "--version"}, "installed plugins: none"},
+		{"--help", "dongle <plugin> [args...]"},
+		{"-h", "dongle <plugin> [args...]"},
+		{"--version", "installed plugins: none"},
+		{"-V", "installed plugins: none"},
 	}
 	for _, c := range cases {
-		t.Run(strings.Join(c.args, " "), func(t *testing.T) {
+		t.Run(c.arg, func(t *testing.T) {
 			dataDir := testutil.Isolate(t) // empty PATH: no az
 			withFeed(t)
-			code, stdout, stderr := run(t, c.args...)
+			code, stdout, stderr := run(t, c.arg)
 			if code != 0 {
 				t.Fatalf("exit %d; stderr:\n%s", code, stderr)
 			}
@@ -79,14 +75,14 @@ func TestHelpAndVersionSkipFirstRun(t *testing.T) {
 	}
 }
 
-// A help flag after a plugin name, or after "--", is not dongle's: those
-// invocations are normal commands and still initialize first.
-func TestHelpFlagNotForDongleStillInitializes(t *testing.T) {
-	for _, args := range [][]string{{"deploy", "--help"}, {"search", "--", "--help"}} {
-		t.Run(strings.Join(args, " "), func(t *testing.T) {
+// After a plugin name, --help/--version are the plugin's: that's a plugin
+// run, so first-run initialization still happens.
+func TestPluginHelpStillInitializes(t *testing.T) {
+	for _, arg := range []string{"--help", "--version"} {
+		t.Run(arg, func(t *testing.T) {
 			testutil.Isolate(t)
 			withFeed(t)
-			code, _, stderr := run(t, args...)
+			code, _, stderr := run(t, "deploy", arg)
 			if code != 1 {
 				t.Fatalf("exit %d, want 1", code)
 			}

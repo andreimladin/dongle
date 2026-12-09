@@ -31,7 +31,7 @@ unknown name.
 | flag | effect |
 |---|---|
 | `-h`, `--help` | print help for dongle, or for the command it follows (`dongle install --help`). After a plugin name (`dongle deploy --help`), it goes to the plugin instead |
-| `-V`, `--version` | print dongle's version, the index version, and installed plugins (see [`--version`](#dongle---version)), even after a builtin command (`dongle install --version`). After a plugin name, it goes to the plugin instead |
+| `-V`, `--version` | print dongle's version, the index version, and installed plugins (see [`--version`](#dongle---version)). Only valid as the first argument |
 
 ## Index sync flags
 

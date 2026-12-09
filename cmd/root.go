@@ -185,16 +185,10 @@ func Execute(args []string) int {
 	// First run downloads the plugin index and installs its default
 	// plugins before the command runs. Nothing is embedded in the binary,
 	// so this needs the feed; on failure nothing is changed and the next
-	// run retries. A request for help or the version report is exempt: it
-	// must print and exit without touching the feed, initialized or not.
-	switch metaRequest(args) {
-	case versionRequest:
-		// Reads only local state and the cached index version, whatever
-		// command it was asked on.
-		return builtins.Version(hostVersion)
-	case helpRequest:
-		// cobra renders it below; nothing else runs.
-	default:
+	// run retries. `dongle --help` and `dongle --version` skip it: they
+	// only print, and must work offline. (A flag after a plugin name is the
+	// plugin's, so `dongle <plugin> --help` still initializes.)
+	if !isHelpOrVersion(args) {
 		if code := builtins.Initialize(hostVersion, protocol); code != 0 {
 			return code
 		}
@@ -219,55 +213,15 @@ func Execute(args []string) int {
 	return 0
 }
 
-// request classifies an invocation for Execute's first-run guard.
-type request int
-
-const (
-	normalRequest  request = iota // anything else: first-run init applies
-	helpRequest                   // --help/-h (or bare `dongle`)
-	versionRequest                // --version/-V
-)
-
-// metaRequest reports whether args (os.Args minus the program name) only
-// ask for help or the version report — at the root or on any builtin
-// subcommand — so Execute can skip first-run initialization for them.
-//
-// At the root only the first argument counts, mirroring rootCmd.RunE:
-// anything after a plugin name belongs to the plugin, so `dongle deploy
-// --help` is a plugin run (it needs deploy installed, i.e. initialization)
-// and is classified normal. On a builtin subcommand the flag may appear
-// anywhere before a "--" terminator, as cobra would parse it; the first
-// help/version flag found wins. A bare `dongle` prints the root help, so
-// it counts as a help request too.
-func metaRequest(args []string) request {
+// isHelpOrVersion reports whether args is `dongle --help` or `dongle
+// --version` (or -h/-V): only the first argument counts.
+func isHelpOrVersion(args []string) bool {
 	if len(args) == 0 {
-		return helpRequest
+		return false
 	}
-	if r := metaFlag(args[0]); r != normalRequest {
-		return r
+	switch args[0] {
+	case "-h", "--help", "-V", "--version":
+		return true
 	}
-	cmd, rest, err := rootCmd.Find(args)
-	if err != nil || cmd == rootCmd || cmd == helpCmd {
-		return normalRequest // a plugin run (or unknown name)
-	}
-	for _, a := range rest {
-		if a == "--" {
-			break
-		}
-		if r := metaFlag(a); r != normalRequest {
-			return r
-		}
-	}
-	return normalRequest
-}
-
-// metaFlag classifies a single argument as a help or version flag.
-func metaFlag(arg string) request {
-	switch arg {
-	case "-h", "--help":
-		return helpRequest
-	case "-V", "--version":
-		return versionRequest
-	}
-	return normalRequest
+	return false
 }

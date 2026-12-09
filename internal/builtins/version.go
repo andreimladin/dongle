@@ -16,7 +16,7 @@ import (
 //
 // It reads only local state and the cached index version — never the
 // feed — so it works on a machine first-run initialization hasn't set up
-// yet, and Execute runs it without initializing (see cmd's metaRequest).
+// yet, and `dongle --version` runs it without initializing.
 func Version(hostVersion string) int {
 	st, err := state.Load()
 	if err != nil {
