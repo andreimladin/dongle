@@ -112,22 +112,43 @@ newest version.
 
 ## Step 3 — First run
 
-Open a new terminal and run:
+Open a new terminal and check that dongle is installed:
 
 ```sh
 dongle --version
 ```
 
-The first time, dongle sets itself up: it downloads the plugin index from
-the feed and installs the default plugins. This happens only once and takes
-a few seconds. **It needs network access and the `az login` from
-[Step 1](#step-1--prerequisites)**:
+```
+dongle    1.0.0
+index     not initialized
+
+installed plugins: none
+```
+
+dongle isn't set up yet: `--version` (like `--help`) only reports what's on
+your machine and never contacts the feed.
+
+The first time you run **any other command**, dongle sets itself up before
+running it: it downloads the plugin index from the feed and installs the
+default plugins. This happens only once and takes a few seconds. **It needs
+network access and the `az login` from
+[Step 1](#step-1--prerequisites)**. For example, list the available plugins:
+
+```sh
+dongle search
+```
 
 ```
 ✓ Downloaded plugin index 1.4.0
 ✓ Installed tacho 1.2.0
 ✓ Installed bell 0.3.1
 ✓ Initialization complete.
+```
+
+followed by the list of available plugins. Run `dongle --version` again to
+see what was installed:
+
+```
 dongle    1.0.0
 index     1.4.0
 

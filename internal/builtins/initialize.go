@@ -22,8 +22,8 @@ import (
 //  3. swaps the downloaded index in as the cache and sets
 //     DefaultsBootstrapped, so this happens exactly once.
 //
-// It runs before every command (help included) but does — and prints — nothing once
-// initialized. Progress goes to stderr (a spinner on a terminal, plain
+// It runs before every command except `dongle --help` and `dongle
+// --version`, and does — and prints — nothing once initialized. Progress goes to stderr (a spinner on a terminal, plain
 // lines otherwise), never stdout.
 //
 // First run requires feed access. If the feed can't be reached (or a

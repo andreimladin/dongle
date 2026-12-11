@@ -17,7 +17,7 @@ func TestVersion(t *testing.T) {
 			t.Fatalf("exit %d", code)
 		}
 		lines := fieldsByLine(stdout)
-		want := []string{"dongle 1.4.0", "index none", "", "no plugins installed"}
+		want := []string{"dongle 1.4.0", "index not initialized", "", "installed plugins: none"}
 		if strings.Join(lines, "\n") != strings.Join(want, "\n") {
 			t.Fatalf("got:\n%s", stdout)
 		}

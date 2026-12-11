@@ -181,11 +181,15 @@ func Execute() int {
 	telemetry.SetDefaults(telemetryHost, telemetrySiteId)
 
 	// First run downloads the plugin index and installs its default
-	// plugins before any command runs — whatever the command, --help
-	// included. Nothing is embedded in the binary, so this needs the feed;
-	// on failure nothing is changed and the next run retries.
-	if code := builtins.Initialize(hostVersion, protocol); code != 0 {
-		return code
+	// plugins before the command runs. Nothing is embedded in the binary,
+	// so this needs the feed; on failure nothing is changed and the next
+	// run retries. `dongle --help` and `dongle --version` skip it: they
+	// only print, and must work offline. (A flag after a plugin name is the
+	// plugin's, so `dongle <plugin> --help` still initializes.)
+	if !isHelpOrVersion(os.Args[1:]) {
+		if code := builtins.Initialize(hostVersion, protocol); code != 0 {
+			return code
+		}
 	}
 
 	cmd, err := rootCmd.ExecuteC()
@@ -201,4 +205,17 @@ func Execute() int {
 		return 2
 	}
 	return 0
+}
+
+// isHelpOrVersion reports whether args is `dongle --help` or `dongle
+// --version` (or -h): only the first argument counts.
+func isHelpOrVersion(args []string) bool {
+	if len(args) == 0 {
+		return false
+	}
+	switch args[0] {
+	case "-h", "--help", "--version":
+		return true
+	}
+	return false
 }

@@ -8,7 +8,9 @@
 #                                    2. az artifacts universal download
 #                                    3. chmod +x, mv to ~/.local/bin/dongle
 #                                    4. put ~/.local/bin on PATH
-#   Step 3 — First run       `dongle --version` in a new shell
+#   Step 3 — First run       in a new shell: `dongle --version` (must not
+#                            initialize), `dongle search` (initializes),
+#                            `dongle --version` again (lists the defaults)
 #
 # plus `dongle --help`. The guide's commands are used verbatim, except that
 # the download has the feed values filled in and takes `dongleVersion`
@@ -117,14 +119,24 @@ jobs:
           }
           expect() { grep -Eq -e "$2" "$1" || fail "$([ "$1" = "$out" ] && echo stdout || echo stderr) does not match /$2/"; }
 
+          # Before first run, --version (like --help) must not initialize:
+          # no feed access, just the local report.
+          run --version
+          ! grep -q 'Downloading plugin index' "$err" || fail "dongle --version: initialized"
+          expect "$out" '^index[[:space:]]+not initialized$'
+          expect "$out" '^installed plugins: none$'
+
           # Step 3's expected output (without a terminal, progress lines
           # lose their ✓ mark). First run downloads the index and installs
           # its default plugins from the feed, so the service connection
           # also needs read access to the index and plugin feeds.
-          run --version
+          run search
           expect "$err" '^Downloading plugin index\.\.\.'
           expect "$err" '^Downloaded plugin index '
           expect "$err" '^Initialization complete\.'
+
+          # After first run: the version report shows what was set up.
+          run --version
           if [ "$(DONGLE_VERSION)" = "*" ]; then
             expect "$out" '^dongle[[:space:]]+[0-9]+\.[0-9]+\.[0-9]+'
           else

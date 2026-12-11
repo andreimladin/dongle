@@ -168,10 +168,12 @@ installed plugins:
   <name>  <version>
 ```
 
-- `index none` when no index is cached.
-- `no plugins installed` when there are none.
+- `index not initialized` when no index is cached.
+- `installed plugins: none` when there are none.
 
-This is also how you list installed plugins. Doesn't contact the feed.
+This is also how you list installed plugins. Doesn't contact the feed, and
+doesn't trigger first-run setup: on a new machine it simply reports
+`not initialized` and `none`.
 
 ## `dongle <plugin>`
 

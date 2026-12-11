@@ -1,7 +1,8 @@
 # Smoke test of the published dongle linux/amd64 release: installs it from
 # the host feed the way the Forge getting-started guide's Linux steps tell
-# users to, then checks the first run (`dongle --version`) and
-# `dongle --help`. All the logic lives in templates/test-linux-job.yml;
+# users to, then checks `dongle --version` before first run (must not
+# initialize), the first run (`dongle search`), `dongle --version` after it
+# and `dongle --help`. All the logic lives in templates/test-linux-job.yml;
 # this pipeline only decides when it runs and which version it tests.
 #
 # Runs:
