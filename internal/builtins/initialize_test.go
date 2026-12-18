@@ -65,10 +65,10 @@ func TestInitializeFirstRun(t *testing.T) {
 	st := loadState(t)
 	for name, version := range map[string]string{"alpha": "1.0.0", "bravo": "2.1.0"} {
 		inst := st.Plugins[name]
-		if inst.ActiveVersion != version || inst.Entrypoint != "dongle-"+name {
-			t.Errorf("%s in state = %+v, want version %s, entrypoint dongle-%s", name, inst, version, name)
+		if inst.ActiveVersion != version || inst.Entrypoint != state.EntrypointName(name) {
+			t.Errorf("%s in state = %+v, want version %s, entrypoint %s", name, inst, version, state.EntrypointName(name))
 		}
-		if _, err := os.Stat(filepath.Join(state.PluginVersionDir(name, version), "dongle-"+name)); err != nil {
+		if _, err := os.Stat(filepath.Join(state.PluginVersionDir(name, version), state.EntrypointName(name))); err != nil {
 			t.Errorf("%s not placed: %v", name, err)
 		}
 	}

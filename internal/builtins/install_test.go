@@ -3,6 +3,7 @@ package builtins
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -32,14 +33,14 @@ func TestInstall(t *testing.T) {
 	mustNotContain(t, "az args", args, "--project")
 
 	// The downloaded file is placed under the canonical entrypoint name,
-	// executable — dongle-<plugin>, not named after the running binary
-	// (here the test binary, builtins.test).
-	bin := filepath.Join(state.PluginVersionDir("deploy", "1.2.0"), "dongle-deploy")
+	// executable — dongle-<plugin> (.exe on Windows), not named after the
+	// running binary (here the test binary, builtins.test).
+	bin := filepath.Join(state.PluginVersionDir("deploy", "1.2.0"), state.EntrypointName("deploy"))
 	fi, err := os.Stat(bin)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fi.Mode().Perm()&0o111 == 0 {
+	if runtime.GOOS != "windows" && fi.Mode().Perm()&0o111 == 0 {
 		t.Fatalf("entrypoint not executable: %v", fi.Mode())
 	}
 	if b, _ := os.ReadFile(bin); !strings.Contains(string(b), pkgName("deploy")) {
@@ -48,7 +49,7 @@ func TestInstall(t *testing.T) {
 
 	// State records what dispatch needs.
 	got := loadState(t).Plugins["deploy"]
-	want := state.Installed{Name: "deploy", ActiveVersion: "1.2.0", Entrypoint: "dongle-deploy",
+	want := state.Installed{Name: "deploy", ActiveVersion: "1.2.0", Entrypoint: state.EntrypointName("deploy"),
 		Requires: compat.Requires{Host: ">=0.1.0", Protocol: "v1"}}
 	if got != want {
 		t.Fatalf("state = %+v, want %+v", got, want)

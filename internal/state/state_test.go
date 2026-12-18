@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"testing"
 
 	"github.com/andreimladin/dongle/internal/compat"
@@ -36,8 +37,17 @@ func TestDataDirIsUnderHome(t *testing.T) {
 }
 
 func TestEntrypointName(t *testing.T) {
-	if got := EntrypointName("deploy"); got != "dongle-deploy" {
-		t.Fatalf("EntrypointName(deploy) = %q, want dongle-deploy", got)
+	for goos, want := range map[string]string{
+		"linux":   "dongle-deploy",
+		"darwin":  "dongle-deploy",
+		"windows": "dongle-deploy.exe", // Windows runs files by extension, not by an exec bit
+	} {
+		if got := entrypointName("deploy", goos); got != want {
+			t.Errorf("entrypointName(deploy, %s) = %q, want %q", goos, got, want)
+		}
+	}
+	if got, want := EntrypointName("deploy"), entrypointName("deploy", runtime.GOOS); got != want {
+		t.Fatalf("EntrypointName(deploy) = %q, want %q for this platform", got, want)
 	}
 }
 
