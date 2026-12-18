@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/andreimladin/dongle/internal/azcli"
@@ -207,15 +208,21 @@ func downloadArtifact(m *index.Manifest, plat *index.Platform, destDir string) (
 // read — name, version, and requires all come from the manifest. The
 // downloaded file's own name is not predictable (it need not match anything
 // in the manifest), so placePlugin canonicalizes it to a stable entrypoint
-// name — state.EntrypointName, dongle-<plugin name> — before placing it, so dispatch
+// name — state.EntrypointName, dongle-<plugin name> (plus .exe on Windows) —
+// before placing it, and records that name in state, so dispatch
 // always knows what to exec regardless of how the package itself named the
 // file. downloaded already lives under <dataDir>/.staging (from
 // fetchArtifact), so the final move into the plugins dir is a same-filesystem
 // rename and state is only updated once the plugin is fully on disk. It
 // prints nothing (it runs under the install spinner); errors are returned.
 func placePlugin(m *index.Manifest, downloaded string) error {
-	if err := os.Chmod(downloaded, 0o755); err != nil {
-		return err
+	// Windows has no executable bit (the .exe extension from
+	// state.EntrypointName is what makes it runnable), so only chmod +x
+	// where the permission bit means something.
+	if runtime.GOOS != "windows" {
+		if err := os.Chmod(downloaded, 0o755); err != nil {
+			return err
+		}
 	}
 
 	version := strings.TrimPrefix(m.Version, "v")
@@ -263,6 +270,9 @@ func copyFile(src, dst string, mode os.FileMode) error {
 	defer out.Close()
 	if _, err := io.Copy(out, in); err != nil {
 		return err
+	}
+	if runtime.GOOS == "windows" {
+		return nil // no permission bits to set; OpenFile already applied what Windows honors
 	}
 	return out.Chmod(mode)
 }

@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/andreimladin/dongle/internal/compat"
 )
@@ -52,11 +53,20 @@ func PluginVersionDir(name, version string) string {
 
 // EntrypointName is the file name a plugin's binary is installed under in
 // its version dir: "dongle-<plugin>", whatever the host binary itself is
-// called on disk (e.g. a release's dongle-linux-amd64). Both `dongle
-// install` and the embedded defaults use it; dispatch reads the name back
-// from state.json rather than recomputing it, so changing this never
-// strands plugins that are already installed.
-func EntrypointName(plugin string) string { return "dongle-" + plugin }
+// called on disk (e.g. a release's dongle-linux-amd64). On Windows it is
+// "dongle-<plugin>.exe": Windows decides what it can run by extension, not
+// by a permission bit, so without .exe the placed binary can't be exec'd.
+// Both `dongle install` and the first-run defaults use it; dispatch reads
+// the name back from state.json rather than recomputing it, so changing
+// this never strands plugins that are already installed.
+func EntrypointName(plugin string) string { return entrypointName(plugin, runtime.GOOS) }
+
+func entrypointName(plugin, goos string) string {
+	if goos == "windows" {
+		return "dongle-" + plugin + ".exe"
+	}
+	return "dongle-" + plugin
+}
 
 func statePath() string { return filepath.Join(dataDir(), "state.json") }
 
